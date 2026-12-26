@@ -185,7 +185,8 @@ async def telemetry_sampler(path, stop_event, interval):
         while not stop_event.is_set():
             try:
                 cmd=['nvidia-smi',f'--query-gpu={fields}','--format=csv,noheader,nounits']
-                p=subprocess.run(cmd,capture_output=True,text=True,timeout=5)
+                # Run off the event loop: a blocking call here delays token timestamps.
+                p=await asyncio.to_thread(subprocess.run,cmd,capture_output=True,text=True,timeout=5)
                 if p.returncode==0:
                     for line in p.stdout.splitlines():
                         f.write(json.dumps({'sampled_at':datetime.now(timezone.utc).isoformat(),
